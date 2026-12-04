@@ -1,6 +1,7 @@
 ---
 title: "STAT 420 - Final Project - Draft"
 format: html
+jupyter: python3
 ---
 
 Potential Questions:
@@ -19,4 +20,19 @@ v. what are the results and conclusions, limitations
 Some exploratory questions:
 1. Can I back into how the promos were assigned before the intervention?
 2. Average number of journey steps?
-3. 
+3. Are these existing users or net new?
+
+Data Exploration:
+
+Data set spans from Jan 2021 to Sept 2024. Each journey ends with order being shipped. Not all placed orders ship
+
+
+Where the intervention starts: promos
+  jump from about 700–1,200 accounts a day
+  to mass blasts: 487K accounts on
+  2022-01-31, then 315K on 02-11, 180K on
+  03-01 and 184K on 03-08.
+
+  A promo is typically sent after an account is approved and only if there is not prior order placed. BUT the same account can receive multiple promos thourghout its lifetime, in fact the average number of promos an account receives is 4 (4 sep promo days).
+
+  Considerations for IPCW, have thought about time gating the success window to establish and apples to apples view of the customer groups
