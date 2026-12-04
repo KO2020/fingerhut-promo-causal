@@ -1,0 +1,22 @@
+---
+title: "STAT 420 - Final Project - Draft"
+format: html
+---
+
+Potential Questions:
+
+1. Does offering a promo raise the chance order ships?
+2. Which segment is most likely to benefit from an uplift in success rate from getting a promo?
+
+Sections
+
+i. Describe the data clearly - where does the data come from? which variables are included in the analysis?
+ii. what is the causal query of interest?
+iii. What is the assumed SCM - DAG
+iv. What are the identification, estimation, and sensitivity analysis techniques used and why?
+v. what are the results and conclusions, limitations
+
+Some exploratory questions:
+1. Can I back into how the promos were assigned before the intervention?
+2. Average number of journey steps?
+3. 

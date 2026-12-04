@@ -1,0 +1,17 @@
+# Data (large, not for sharing)
+Fingerhut Data/
+*.csv
+*.duckdb
+*.duckdb.wal
+
+# Environment
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Rendered output
+draft.html
+draft_files/
+
+# OS
+.DS_Store

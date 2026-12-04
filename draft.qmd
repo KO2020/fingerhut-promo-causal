@@ -1,0 +1,157 @@
+---
+title: "STAT 420 - Final Project"
+subtitle: "Do promotions raise the chance an order ships?"
+author: Katya Ogai
+date: today
+format:
+  html:
+    toc: true
+    number-sections: true
+    code-fold: true
+    fig-width: 10
+    fig-height: 4
+execute:
+  warning: false
+jupyter: python3
+---
+
+```{python}
+#| label: setup
+#| include: false
+
+import duckdb
+import matplotlib.pyplot as plt
+
+# Close the explore.ipynb kernel before rendering, or this will hit a lock error
+con = duckdb.connect("project.duckdb", read_only=True)
+```
+
+# Introduction
+
+<!-- Motivation: why promotions and shipped orders matter to Fingerhut -->
+
+**Research questions**
+
+1. Does offering a promo raise the chance an order ships?
+2. Which segment is most likely to benefit from an uplift in success rate from getting a promo?
+
+# Data
+
+<!-- Where does the data come from? Which variables are included in the analysis? -->
+
+```{python}
+#| label: tbl-overview
+#| tbl-cap: "Dataset overview"
+
+con.sql("""
+    select count(*)                         as n_rows,
+           count(distinct account_id)       as n_accounts,
+           count(distinct event_name)       as n_event_types,
+           min(event_timestamp)::date       as first_day,
+           max(event_timestamp)::date       as last_day
+    from events
+""").df()
+```
+
+```{python}
+#| label: fig-rows-per-day
+#| fig-cap: "Number of event rows per day"
+
+daily = con.sql("""
+    select cast(event_timestamp as date) as event_day,
+           count(*) as n_rows
+    from events
+    group by event_day
+    order by event_day
+""").df()
+
+daily.plot(x="event_day", y="n_rows", legend=False)
+plt.ylabel("Number of rows")
+plt.xlabel("")
+plt.show()
+```
+
+As shown in @fig-rows-per-day, ...
+
+```{python}
+#| label: fig-promos-per-day
+#| fig-cap: "Number of promos per day"
+
+daily = con.sql("""
+    select cast(event_timestamp as date) as event_day,
+           count(*) as n_rows
+    from events
+    where event_name = 'promotion_created'
+    group by event_day
+    order by event_day
+""").df()
+
+daily.plot(x="event_day", y="n_rows", legend=False)
+plt.ylabel("Number of promos")
+plt.xlabel("")
+plt.show()
+```
+
+
+```{python}
+#| label: fig-rows-per-event
+#| fig-cap: "Number of rows per event type"
+#| fig-height: 6
+
+by_event = con.sql("""
+    select event_name, count(*) as n_rows
+    from events
+    group by event_name
+    order by n_rows desc
+""").df()
+
+ax = by_event.plot.barh(x="event_name", y="n_rows", legend=False)
+ax.invert_yaxis()
+ax.set_xlabel("Number of rows")
+ax.set_ylabel("")
+plt.show()
+```
+
+## Exploratory questions
+
+<!--
+1. Can I back into how the promos were assigned before the intervention?
+2. Average number of journey steps?
+-->
+
+# Causal Query
+
+<!-- Define treatment (promotion_created), outcome (order shipped), unit (account),
+     and the estimand (e.g. ATE / CATE by segment) -->
+
+# Assumed Causal Model (DAG)
+
+```{dot}
+//| label: fig-dag
+//| fig-cap: "Assumed DAG (placeholder - edit nodes and edges)"
+digraph {
+  rankdir=LR;
+  node [shape=box, style=rounded];
+  Segment -> Promo;
+  Segment -> Shipped;
+  Promo -> Shipped;
+}
+```
+
+<!-- Justify each edge and state key assumptions (no unmeasured confounding, positivity, SUTVA) -->
+
+# Methods
+
+## Identification
+
+## Estimation
+
+## Sensitivity Analysis
+
+<!-- Why these techniques? -->
+
+# Results
+
+# Discussion and Limitations
+
+# Conclusion
