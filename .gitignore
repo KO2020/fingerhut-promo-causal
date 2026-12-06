@@ -15,3 +15,10 @@ draft_files/
 
 # OS
 .DS_Store
+
+# Local secrets / R session files
+.env
+.Renviron
+.Rhistory
+.RData
+.Rproj.user/

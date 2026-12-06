@@ -24,7 +24,7 @@ Some exploratory questions:
 
 Data Exploration:
 
-Data set spans from Jan 2021 to Sept 2024. Each journey ends with order being shipped. Not all placed orders ship
+Data set spans from Jan 2021 to Sept 2023. Each journey ends when an order is shipped. Not all placed orders ship
 
 
 Where the intervention starts: promos
