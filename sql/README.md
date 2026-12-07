@@ -11,6 +11,7 @@ Run the files in numeric order, from the repo root, against `project.duckdb`
 | `03_promo_days.sql` | `promo_days` (account × promo day) | `events` |
 | `04_blasts.sql` | `blasts` (one row per mass blast: burst start/end, days-since-approval window) | none |
 | `05_blast_cohort.sql` | `blast_cohort` (eligible accounts × blast; `treated`, `in_window`) | `acct_state`, `events`, `blasts` |
+| `06_blast_features.sql` | `blast_features` (in-window accounts × pre-burst features: promo history, recency, event counts, prior declines) | `blast_cohort`, `blasts`, `events` |
 
 Python:
 ```python
