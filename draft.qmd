@@ -31,7 +31,10 @@ theme_set(theme_minimal(base_size = 12))
 # Database is built by sql/01-06. Close notebook kernels / other R sessions first,
 # or this will hit a lock error.
 stopifnot(file.exists("project.duckdb"))
-con <- dbConnect(duckdb(), dbdir = "project.duckdb", read_only = TRUE)
+con <- dbConnect(duckdb(shared_home = FALSE), dbdir = "project.duckdb", read_only = TRUE)
+
+# R's duckdb has no time-zone (ICU) support, so timestamp -> date casts fail.
+# Dates are computed from epoch seconds instead (UTC days), as in sql/06.
 ```
 
 # Introduction
@@ -55,8 +58,8 @@ dbGetQuery(con, "
   select count(*)                         as n_rows,
          count(distinct account_id)       as n_accounts,
          count(distinct event_name)       as n_event_types,
-         min(event_timestamp)::date       as first_day,
-         max(event_timestamp)::date       as last_day
+         date '1970-01-01' + cast(floor(epoch(min(event_timestamp)) / 86400) as integer) as first_day,
+         date '1970-01-01' + cast(floor(epoch(max(event_timestamp)) / 86400) as integer) as last_day
   from events
 ") |> knitr::kable(format.args = list(big.mark = ","))
 ```
@@ -66,7 +69,7 @@ dbGetQuery(con, "
 #| fig-cap: "Number of event rows per day"
 
 daily <- dbGetQuery(con, "
-  select cast(event_timestamp as date) as event_day,
+  select date '1970-01-01' + cast(floor(epoch(event_timestamp) / 86400) as integer) as event_day,
          count(*) as n_rows
   from events
   group by event_day
@@ -86,7 +89,7 @@ As shown in @fig-rows-per-day, ...
 #| fig-cap: "Number of promos per day"
 
 promos <- dbGetQuery(con, "
-  select cast(event_timestamp as date) as event_day,
+  select date '1970-01-01' + cast(floor(epoch(event_timestamp) / 86400) as integer) as event_day,
          count(*) as n_rows
   from events
   where event_name = 'promotion_created'
