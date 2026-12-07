@@ -50,6 +50,8 @@ con <- dbConnect(duckdb(shared_home = FALSE), dbdir = "project.duckdb", read_onl
 
 <!-- Where does the data come from? Which variables are included in the analysis? -->
 
+All dates in this analysis are in UTC: an event's day is its UTC calendar date.
+
 ```{r}
 #| label: tbl-overview
 #| tbl-cap: "Dataset overview"
