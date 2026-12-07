@@ -5,3 +5,11 @@ polars-runtime-32==2.1.0
 pyarrow==26.0.1
 python-dateutil==4.0.0
 tzdata==2026.6
+
+# Used by explore.ipynb / draft.qmd (added; unpinned until pinned from a working environment)
+duckdb
+duckdb-engine
+jupysql
+matplotlib
+ipykernel
+jupyter
