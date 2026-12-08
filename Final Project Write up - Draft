@@ -36,3 +36,11 @@ Where the intervention starts: promos
   A promo is typically sent after an account is approved and only if there is not prior order placed. BUT the same account can receive multiple promos thourghout its lifetime, in fact the average number of promos an account receives is 4 (4 sep promo days).
 
   Considerations for IPCW, have thought about time gating the success window to establish and apples to apples view of the customer groups
+Confounders:
+- Journey stage- promos went only to accounts that were approved but hadn't ordered (adjsut by only including accounts that haven't ordered before promo)
+- Time since approval - each promo blast targeted a window of approval dates (maybe we pick on of the blasts to start with )
+- Prior promos - accounts that had a promo before were more liely to be picked
+
+Unobserved
+- Credit limit, risk score, demographics. 
+
