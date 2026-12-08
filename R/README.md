@@ -3,6 +3,7 @@
 Run from the repo root. `project.duckdb` must already contain the tables built by `sql/01`–`sql/06` (see `sql/README.md`).
 Packages: DBI, duckdb, dplyr, ggplot2, scales, dagitty, ggdag, rpart, rpart.plot, mgcv, splines (base).
 
+
 | Script | What it does | Writes |
 |---|---|---|
 | `01_explore_blast.R` | Blast timing, who got the 12-17 promo, cohort flow (plots) | `figures/01–06` |
