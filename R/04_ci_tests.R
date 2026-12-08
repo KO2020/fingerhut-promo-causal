@@ -10,6 +10,19 @@ library(DBI)
 library(duckdb)
 library(mgcv)
 
+
+# ---- Specification switch (Dec 7) ---------------------------------------------------------------
+# SPEC <- "main"    (default) no Mailed -> Y, so Mailed is NOT in the adjustment set.
+# SPEC <- "mailed"  (v2 sensitivity) same DAG plus Mailed -> Y, so Mailed IS in the adjustment set.
+#                   Both specs share the same Mailed structure otherwise: ApprDate -> Mailed -> A and a shared cause (L_Mail) of
+#                   Mailed, PromoHist, ActPre and Engage (the data reject Mailed _||_ PromoHist / ActPre / Engage without it).
+#                   All outputs get a "_v2" suffix so the main results are not overwritten.
+# Set it BEFORE sourcing a script, e.g.  SPEC <- "mailed"; source("R/02_dag.R")   and remove it afterwards: rm(SPEC)
+if (!exists("SPEC")) SPEC <- "main"
+stopifnot(SPEC %in% c("main", "mailed"))
+SFX <- if (SPEC == "mailed") "_v2" else ""
+cat("Specification:", SPEC, if (SPEC == "mailed") "(v2: same DAG plus Mailed -> Y, Mailed in the adjustment set)" else "", "\n")
+
 set.seed(420)
 N_HSIC <- 2500    # subsample size for HSIC (n x n matrices)
 N_REPS <- 3       # HSIC is run on this many random subsamples; the median p-value is reported
@@ -28,8 +41,12 @@ d <- data.frame(
   Engage  = log1p(raw$n_browse_products + raw$n_view_cart + raw$n_add_to_cart + raw$n_begin_checkout),
   PriorDecl = as.integer(raw$n_prior_declines > 0),
   PreApp  = as.integer(raw$n_preapp_3rd_party > 0),
-  PromoHist = factor(pmin(raw$n_promo_days, 4))                     # distinct promo days, capped at 4+
+  PromoHist = factor(pmin(raw$n_promo_days, 4)),                    # distinct promo days, capped at 4+
+  Recency = ifelse(is.na(raw$d_last_event_customer), raw$days_since_appr, raw$d_last_event_customer),  # days since last customer event
+  Mailed  = as.integer(raw$n_catalog_mail > 0)                      # got the mid-Nov 2021 catalog mailing
 )
+cat("Accounts with no customer event before the burst (recency set to days since approval):",
+    sum(is.na(raw$d_last_event_customer)), "\n")
 d <- d[!is.na(raw$appr_channel) & raw$appr_channel %in% c("web", "phone"), ]
 cat("Accounts:", nrow(d), "\n"); print(table(d$PromoHist)); print(colMeans(sapply(d, as.numeric)))
 
@@ -96,9 +113,9 @@ ci_test <- function(x, y, z = NULL, data = d) {
 # Taken from the DAG: R/02_dag.R writes every implied independence to results/dag_statements.csv
 # (run R/02_dag.R first). Only statements among pre-treatment variables are tested here;
 # those involving A, Y, Order or ActPost come in later steps.
-stm <- read.csv("results/dag_statements.csv", stringsAsFactors = FALSE)
+stm <- read.csv(paste0("results/dag_statements", SFX, ".csv"), stringsAsFactors = FALSE)
 stm$z[is.na(stm$z)] <- ""
-pre <- c("ApprDate", "Channel", "Engage", "PreApp", "PriorDecl", "PromoHist", "ActPre")
+pre <- c("ApprDate", "Channel", "Engage", "PreApp", "PriorDecl", "PromoHist", "ActPre", "Recency", "Mailed")
 vars_of <- function(i) c(stm$x[i], stm$y[i], if (nzchar(stm$z[i])) strsplit(stm$z[i], ",")[[1]])
 is_pre <- sapply(seq_len(nrow(stm)), function(i) all(vars_of(i) %in% pre))
 cat(sum(is_pre), "of", nrow(stm), "implied statements are among pre-treatment variables; the other",
@@ -110,7 +127,8 @@ tests <- lapply(which(is_pre), function(i) c(stm$x[i], stm$y[i], stm$z[i]))
 edges <- list(
   c("ApprDate", "PromoHist", ""), c("PromoHist", "Engage", ""), c("PreApp", "PromoHist", ""),
   c("Channel", "PromoHist", ""), c("ApprDate", "Engage", ""),
-  c("Channel", "ActPre", ""), c("PromoHist", "ActPre", "")
+  c("Channel", "ActPre", ""), c("PromoHist", "ActPre", ""),
+  c("ApprDate", "Recency", ""), c("ApprDate", "Mailed", "")      # arrows added Dec 7 (recency / mailing nodes)
 )
 
 # With B permutations the smallest possible HSIC p-value is 1/(B+1); show it as "<" rather than a number
@@ -131,6 +149,6 @@ run <- function(lst, group) {
 res <- rbind(run(tests, "implied by DAG"), run(edges, "arrow in DAG"))
 print(res, row.names = FALSE)
 dir.create("results", showWarnings = FALSE)
-write.csv(res, "results/04_ci_tests.csv", row.names = FALSE)
+write.csv(res, paste0("results/04_ci_tests", SFX, ".csv"), row.names = FALSE)
 # effect = Cramer's V (chi-square rows) or Pearson correlation of residuals (HSIC rows).
 # Read the effect column, not only p: with ~142,000 accounts the chi-square p-values will be tiny for almost anything.
