@@ -22,6 +22,17 @@ Does sending a promotion raise the chance that an account's first order ships?
 Only one process can write to `project.duckdb` at a time. Close notebook kernels and R sessions
 that have it open before rebuilding or rendering.
 
+## Conventions
+
+**All dates and "days" are UTC.** Timestamps are converted with epoch arithmetic, e.g.
+
+```sql
+date '1970-01-01' + cast(floor(epoch(event_timestamp) / 86400) as integer)  -- UTC date
+```
+
+Do not use `cast(event_timestamp as date)` or `::date`: on a `TIMESTAMP WITH TIME ZONE` that uses
+the machine's local time zone, so results differ between computers. 
+
 ## Requirements
 
 - R with: DBI, duckdb, dplyr, ggplot2, scales, dagitty, ggdag, rpart, rpart.plot, mgcv, knitr, rmarkdown

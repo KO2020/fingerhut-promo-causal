@@ -41,6 +41,4 @@ date '1970-01-01' + cast(floor(epoch(event_timestamp) / 86400) as integer)  -- U
 ```
 
 Do not use `cast(event_timestamp as date)` or `::date`: on a `TIMESTAMP WITH TIME ZONE` that uses
-the machine's local time zone, so results differ between computers. It also fails in R's duckdb,
-which lacks the time-zone (ICU) extension. Epoch arithmetic needs no extension and gives the same
-answer everywhere.
+the machine's local time zone, so results differ between computers. 
