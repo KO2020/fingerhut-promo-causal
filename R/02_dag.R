@@ -6,6 +6,19 @@ library(dagitty)
 library(ggdag)
 library(ggplot2)
 
+
+# ---- Specification switch (Dec 7) ---------------------------------------------------------------
+# SPEC <- "main"    (default) no Mailed -> Y, so Mailed is NOT in the adjustment set.
+# SPEC <- "mailed"  (v2 sensitivity) same DAG plus Mailed -> Y, so Mailed IS in the adjustment set.
+#                   Both specs share the same Mailed structure otherwise: ApprDate -> Mailed -> A and a shared cause (L_Mail) of
+#                   Mailed, PromoHist, ActPre and Engage (the data reject Mailed _||_ PromoHist / ActPre / Engage without it).
+#                   All outputs get a "_v2" suffix so the main results are not overwritten.
+# Set it BEFORE sourcing a script, e.g.  SPEC <- "mailed"; source("R/02_dag.R")   and remove it afterwards: rm(SPEC)
+if (!exists("SPEC")) SPEC <- "main"
+stopifnot(SPEC %in% c("main", "mailed"))
+SFX <- if (SPEC == "mailed") "_v2" else ""
+cat("Specification:", SPEC, if (SPEC == "mailed") "(v2: same DAG plus Mailed -> Y, Mailed in the adjustment set)" else "", "\n")
+
 # ---- 1. The assumed causal structure -------------------------------------------------
 # A = got the blast promo (treatment)     Y = order shipped within W days (outcome)
 # U = unobserved (credit risk, intent, marketing segment, ...)
@@ -24,6 +37,17 @@ include_order       <- TRUE   # add "Order placed" as a mediator (A -> Order -> 
 #   "latent"      shared unobserved cause, no direction claimed (a feedback loop over time is usually drawn like this)
 #   "to_engage"   the first variable affects Engage     "from_engage"  Engage affects the first variable
 #   "none"        no link
+# Recency (Katya's idea, split in two on Dec 7 after R/10 catalog check):
+#   Recency = days since the last CUSTOMER event (not a promo, not a catalog mailing)
+#   Mailed  = got the single mid-Nov 2021 catalog mailing (n_catalog_mail > 0): Fingerhut's own marketing contact
+include_recency     <- TRUE   # PRIMARY DAG. FALSE = the earlier DAG without recency (sensitivity comparison)
+include_mailed      <- TRUE   # mailing node (needs include_recency or stands alone; edges below)
+mailed_to_Y         <- (SPEC == "mailed")  # Dec 7: no sign Mailed affects shipping (R/07: OR ~0.9, p = 0.37 in controls; ActPost OR 1.00). TRUE = old version
+mailed_shared_cause <- TRUE   # Mailed shares a cause with PromoHist, ActPre and Engage (R/04: Engage _||_ Mailed r = -0.17; R/04 + band table: mailed accounts have ~2x the promo days,
+                              # unmailed older accounts are ~20% already activated; both mailing and blast seem to target by the same rule)
+promohist_to_recency <- TRUE # Dec 7: earlier promos prompt later customer activity (R/04: PromoHist _||_ Recency | ApprDate, residual r = -0.20)
+apprdate_to_mailed  <- TRUE   # accounts approved after the mailing could not be mailed
+link_recency_engage   <- "latent"   # Recency <-> Engage (same feedback logic as ActPre / PriorDecl)
 link_actpre_engage    <- "latent"   # ActPre   <-> Engage
 link_priordecl_engage <- "latent"   # PriorDecl <-> Engage
 # Channel and PreApp are linked (R/04: Cramer's V 0.04). Pre-applications come BEFORE the application, so by timing
@@ -41,7 +65,7 @@ link_edges <- function(a, b, how, latent_name) {
          none        = NULL,
          stop("link must be one of: latent, to_engage, from_engage, none"))
 }
-latent_nodes <- c("U", "L_ActEng", "L_DeclEng", "L_ChanPre")   # nodes that are never observed
+latent_nodes <- c("U", "L_ActEng", "L_DeclEng", "L_ChanPre", "L_RecEng", "L_Mail")   # nodes that are never observed
 
 edges <- c(
   "A -> Y",                                    # the effect we want
@@ -64,6 +88,11 @@ edges <- c(
          latent = c("L_ChanPre -> Channel", "L_ChanPre -> PreApp"), none = NULL,
          stop("link_channel_preapp must be preapp_to_channel, channel_to_preapp, latent or none")),
   link_edges("PriorDecl", "Engage", link_priordecl_engage, "L_DeclEng"),
+  if (include_recency) c("Recency -> A", "Recency -> Y", "ApprDate -> Recency",
+                         if (promohist_to_recency) "PromoHist -> Recency",
+                         link_edges("Recency", "Engage", link_recency_engage, "L_RecEng")),
+  if (include_mailed)  c("Mailed -> A", if (mailed_to_Y) "Mailed -> Y", if (apprdate_to_mailed) "ApprDate -> Mailed",
+                         if (mailed_shared_cause) c("L_Mail -> Mailed", "L_Mail -> PromoHist", "L_Mail -> ActPre", "L_Mail -> Engage")),
   if (include_order) c("A -> Order", "Order -> Y", "ApprDate -> Order", "Engage -> Order", "U -> Order"),
   if (include_activation) c("PromoHist -> ActPre", "Channel -> ActPre", "ActPre -> A", "ActPre -> Y",
                             "ActPre -> ActPost", "A -> ActPost", "ActPost -> Y", if (include_order) "Order -> ActPost",
@@ -77,15 +106,16 @@ labels <- c(A = "Blast promo", Y = "Shipped", U = "Unobserved\n(U)",
             PriorDecl = "Prior\ndecline", PreApp = "3rd-party\npre-app",
             Order = "Order\nplaced", ActPre = "Activated\nbefore blast",
             ActPost = "Activation\nafter blast",
-            L_ActEng = "Shared\ncause", L_DeclEng = "Shared\ncause", L_ChanPre = "Shared\ncause")
+            Recency = "Customer\nrecency", Mailed = "Catalog\nmailing",
+            L_RecEng = "Shared\ncause", L_Mail = "Shared\ncause", L_ActEng = "Shared\ncause", L_DeclEng = "Shared\ncause", L_ChanPre = "Shared\ncause")
 
 coords <- list(
   x = c(U = 2.5, ApprDate = 0, Channel = 0, PriorDecl = 0, PreApp = 0,
         PromoHist = 1.6, Engage = 1.6, A = 3.3, Y = 5, Order = 4.15,
-        ActPre = 1.6, ActPost = 4.15, L_ActEng = 2.4, L_DeclEng = 0.8, L_ChanPre = 0.8),
+        ActPre = 1.6, ActPost = 4.15, Recency = 1.6, Mailed = 0.8, L_RecEng = 2.4, L_Mail = 0.8, L_ActEng = 2.4, L_DeclEng = 0.8, L_ChanPre = 0.8),
   y = c(U = 3.2, ApprDate = 2.4, Channel = 1.2, PriorDecl = 0, PreApp = -1.2,
         PromoHist = -0.6, Engage = -1.8, A = 0.6, Y = 0.6, Order = -1.0,
-        ActPre = 1.5, ActPost = 2.0, L_ActEng = -0.2, L_DeclEng = -0.4, L_ChanPre = -0.9)
+        ActPre = 1.5, ActPost = 2.0, Recency = -2.8, Mailed = 3.0, L_RecEng = -2.3, L_Mail = 1.6, L_ActEng = -0.2, L_DeclEng = -0.4, L_ChanPre = -0.9)
 )
 
 # ---- 2. Build the graph (with U, and a copy without U) --------------------------------
@@ -123,7 +153,7 @@ plot_dag <- function(g, title) {
 p <- plot_dag(g, "Assumed DAG: 2021-12-17 blast promo -> order shipped")
 print(p)
 dir.create("figures", showWarnings = FALSE)
-ggsave("figures/07_dag.png", p, width = 10, height = 6, dpi = 150, bg = "white")
+ggsave(paste0("figures/07_dag", SFX, ".png"), p, width = 10, height = 6, dpi = 150, bg = "white")
 
 # ---- 4. What does the graph imply? -------------------------------------------------------
 cat("\n== Paths between A and Y with nothing adjusted (TRUE = open) ==\n")
@@ -157,8 +187,8 @@ if (!is.null(ci)) {
   stm <- do.call(rbind, lapply(ci, function(s) data.frame(
     x = paste(s$X, collapse = ","), y = paste(s$Y, collapse = ","), z = paste(s$Z, collapse = ","))))
   dir.create("results", showWarnings = FALSE)
-  write.csv(stm, "results/dag_statements.csv", row.names = FALSE)
-  cat("\nSaved", nrow(stm), "statements to results/dag_statements.csv\n")
+  write.csv(stm, paste0("results/dag_statements", SFX, ".csv"), row.names = FALSE)
+  cat("\nSaved", nrow(stm), "statements to", paste0("results/dag_statements", SFX, ".csv"), "\n")
 }
 # To test them against the data: localTests(g, data = <data frame of the observed variables>)
 # (needs the variables as columns; see sql/06_blast_features.sql for the pre-burst ones).

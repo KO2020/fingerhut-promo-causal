@@ -22,6 +22,8 @@ pre as (
     -- recency, in days before burst_start (NULL = never happened)
     (epoch(max(c.burst_start)) - epoch(max(e.event_timestamp)))                  / 86400.0  as d_last_event_any,
     (epoch(max(c.burst_start)) - epoch(max(e.event_timestamp) filter (where e.event_name <> 'promotion_created'))) / 86400.0 as d_last_event_nonpromo,
+    -- customer recency: days since the last event that is NOT a promo or a catalog mailing (Fingerhut's own actions)
+    (epoch(max(c.burst_start)) - epoch(max(e.event_timestamp) filter (where e.event_name not in ('promotion_created','catalog_(mail)','catalog_(email)_(experian)')))) / 86400.0 as d_last_event_customer,
     (epoch(max(c.burst_start)) - epoch(max(e.event_timestamp) filter (where e.event_name = 'promotion_created')))  / 86400.0 as d_last_promo,
     (epoch(max(c.burst_start)) - epoch(max(e.event_timestamp) filter (where e.event_name = 'browse_products')))    / 86400.0 as d_last_browse,
     (epoch(max(c.burst_start)) - epoch(max(e.event_timestamp) filter (where e.event_name in ('campaignemail_clicked','campaign_click')))) / 86400.0 as d_last_click,
@@ -52,7 +54,7 @@ pre as (
 select c.blast_id, c.account_id, c.treated, c.appr_channel, c.had_prior_promo, c.days_since_appr,
        coalesce(pre.n_prior_promo_rows, 0) as n_prior_promo_rows,
        coalesce(pre.n_promo_days, 0)       as n_promo_days,
-       pre.d_last_event_any, pre.d_last_event_nonpromo, pre.d_last_promo, pre.d_last_browse, pre.d_last_click,
+       pre.d_last_event_any, pre.d_last_event_nonpromo, pre.d_last_event_customer, pre.d_last_promo, pre.d_last_browse, pre.d_last_click,
        coalesce(pre.n_browse_products, 0) as n_browse_products, coalesce(pre.n_view_cart, 0) as n_view_cart,
        coalesce(pre.n_add_to_cart, 0) as n_add_to_cart, coalesce(pre.n_begin_checkout, 0) as n_begin_checkout,
        coalesce(pre.n_application_web_view, 0) as n_application_web_view,
