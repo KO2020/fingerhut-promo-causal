@@ -13,5 +13,6 @@ m$days_after_1217_burst <- round((m$s0 - bs) / 86400, 2)
 m$utc_time <- format(as.POSIXct(m$s0, origin = "1970-01-01", tz = "UTC"), "%Y-%m-%d %H:%M UTC")
 cat("Minutes with >= 1000 promo recipients in the 120 days after the 12-17 burst:\n")
 print(m[, c("utc_time", "days_after_1217_burst", "n")], row.names = FALSE)
-cat("\nFirst such minute is", m$days_after_1217_burst[1], "days after the 12-17 burst start -> W must be below this.\n")
+later <- m[m$days_after_1217_burst > 1, ]   # the first rows are the 12-17 burst itself
+cat("\nNext mass blast starts", later$days_after_1217_burst[1], "days after the 12-17 burst start (", later$utc_time[1], ") -> W must be below this.\n")
 DBI::dbDisconnect(con, shutdown = TRUE)

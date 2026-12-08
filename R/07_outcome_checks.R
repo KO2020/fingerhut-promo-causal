@@ -1,6 +1,6 @@
 # Step 5: outcome definition, contamination, Channel -> Y check, and the remaining DAG statements (ActPost / Order).
 # Cohort: 2021-12-17 blast, in-window accounts (blast_features, sql/06). Time-zero = burst start.
-#   Y_W   = shipped within W days of burst start (W = 60 main; 30 / 45 / 90 for sensitivity)
+#   Y_W   = shipped within W days of burst start (W = 45 main, just before the next blast; 30 / 60 / 90 for sensitivity, 60 and 90 include later blasts)
 #   Order = first order placed within W days after burst start
 #   ActPost = account activation within W days after burst start (accounts not yet activated at the burst)
 # Raw treated-vs-control rates printed here are NOT causal estimates (no adjustment); they are for orientation.
