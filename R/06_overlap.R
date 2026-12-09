@@ -45,8 +45,9 @@ cat("Accounts:", nrow(d), " treated share:", round(mean(d$A), 3), "\n")
 # Dec 7: recency-including DAG is PRIMARY. USE_RECENCY <- FALSE reproduces the earlier set (sensitivity comparison).
 USE_RECENCY <- TRUE
 USE_MAILED  <- (SPEC == "mailed")   # Dec 7 decision: Mailed not in the adjustment set. FALSE = drop Mailed from the propensity model (it predicts A strongly but not Y; see Dec 7 notes)
-f_ps <- A ~ ActPre + Channel + s(ApprDate, k = 10) + s(Engage, k = 5) + PriorDecl + PromoHist
-if (USE_RECENCY) f_ps <- update(f_ps, . ~ . + s(Recency, k = 8))
+# Dec 8: k raised (ApprDate 10 -> 60, Recency 8 -> 30) after gam.check showed both smooths hitting their k limit; Engage k = 5 passes.
+f_ps <- A ~ ActPre + Channel + s(ApprDate, k = 60) + s(Engage, k = 5) + PriorDecl + PromoHist
+if (USE_RECENCY) f_ps <- update(f_ps, . ~ . + s(Recency, k = 30))
 if (USE_MAILED)  f_ps <- update(f_ps, . ~ . + Mailed)
 ps_fit <- gam(f_ps, family = binomial(), data = d)
 print(summary(ps_fit))
