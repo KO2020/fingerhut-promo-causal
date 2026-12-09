@@ -117,32 +117,40 @@ run_methods <- function(d, f_z) {
 
 # ---- 1. Data -------------------------------------------------------------------------------
 
-con <- dbConnect(duckdb(), dbdir = "project.duckdb", read_only = TRUE)
-raw <- dbGetQuery(con, "
-  select f.*,
-         epoch(b.burst_start) as bs,
-         epoch(a.t_ship)      as ts
-  from blast_features f
-  join blasts b     on f.blast_id = b.blast_id
-  join acct_state a on a.account_id = f.account_id
-  where f.blast_id = '2021-12-17'
-")
-dbDisconnect(con, shutdown = TRUE)
+# load_blast() and build_d() are functions so R/12 can build another blast's cohort with identical code.
+load_blast <- function(blast_id) {
+  con <- dbConnect(duckdb(), dbdir = "project.duckdb", read_only = TRUE)
+  on.exit(dbDisconnect(con, shutdown = TRUE))
+  dbGetQuery(con, sprintf("
+    select f.*,
+           epoch(b.burst_start) as bs,
+           epoch(a.t_ship)      as ts
+    from blast_features f
+    join blasts b     on f.blast_id = b.blast_id
+    join acct_state a on a.account_id = f.account_id
+    where f.blast_id = '%s'
+  ", blast_id))
+}
 
-d <- data.frame(
-  X         = as.integer(raw$treated),
-  ActPre    = as.integer(raw$n_account_activation > 0),
-  Channel   = as.integer(raw$appr_channel == "phone"),
-  ApprDate  = raw$days_since_appr,
-  Engage    = log1p(raw$n_browse_products + raw$n_view_cart + raw$n_add_to_cart + raw$n_begin_checkout),
-  PriorDecl = as.integer(raw$n_prior_declines > 0),
-  PromoHist = factor(pmin(raw$n_promo_days, 4)),
-  Y         = as.integer(!is.na(raw$ts) & (raw$ts - raw$bs) / 86400 <= W), # shipped within W days of burst start (no account shipped before it)
-  # Recency = days since the last CUSTOMER event (not a promo, not a catalog mailing), as in R/02, R/04,
-  # R/06 and R/07. (d_last_event_nonpromo would count the mid-Nov catalog mailing as activity.)
-  # Accounts with no customer event before the burst get days since approval, as in R/06.
-  Recency   = ifelse(is.na(raw$d_last_event_customer), raw$days_since_appr, raw$d_last_event_customer)
-)
+build_d <- function(raw, W) {
+  data.frame(
+    X         = as.integer(raw$treated),
+    ActPre    = as.integer(raw$n_account_activation > 0),
+    Channel   = as.integer(raw$appr_channel == "phone"),
+    ApprDate  = raw$days_since_appr,
+    Engage    = log1p(raw$n_browse_products + raw$n_view_cart + raw$n_add_to_cart + raw$n_begin_checkout),
+    PriorDecl = as.integer(raw$n_prior_declines > 0),
+    PromoHist = factor(pmin(raw$n_promo_days, 4), levels = 0:4),
+    Y         = as.integer(!is.na(raw$ts) & (raw$ts - raw$bs) / 86400 <= W), # shipped within W days of burst start (no account shipped before it)
+    # Recency = days since the last CUSTOMER event (not a promo, not a catalog mailing), as in R/02, R/04,
+    # R/06 and R/07. (d_last_event_nonpromo would count the mid-Nov catalog mailing as activity.)
+    # Accounts with no customer event before the burst get days since approval, as in R/06.
+    Recency   = ifelse(is.na(raw$d_last_event_customer), raw$days_since_appr, raw$d_last_event_customer)
+  )
+}
+
+raw <- load_blast("2021-12-17")
+d   <- build_d(raw, W)
 stopifnot(nrow(d) == 141985, sum(d$X) == 87916, !anyNA(d))
 
 # ---- 2. Estimates -------------------------------------------------------------------------
