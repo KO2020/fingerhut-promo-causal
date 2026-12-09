@@ -42,7 +42,7 @@ cat(sprintf("P1 = %.2f%%, P0 = %.2f%%, RR = %.3f [%.3f, %.3f], E-value = %.2f (p
 # rig the comparison). The summary table below only checks that each split is not degenerate.
 
 bin_covs <- list(
-  # Recency: active in the last two weeks (<= 14 days since last non-promo event).
+  # Recency: active in the last two weeks (<= 14 days since last customer event).
   # Natural "recently engaged" definition; matches the 0-7 / 7-14 day bands in the recency doc.
   Recent14 = function(d) as.integer(d$Recency <= 14),
   # ApprDate: approved within the last month (<= 30 days before the blast). "New account" definition;
@@ -79,9 +79,11 @@ print(transform(splits, share_1 = pct(share_1, 0), promoted_1 = pct(promoted_1, 
 # conditional on the OTHER covariates:
 #   RR_XZ: how much more (or less) common B is among promoted accounts   P(B | X = 1) vs P(B | X = 0)
 #   RR_ZY: how much B changes shipping, holding the promo fixed          P(Y | B = 1) vs P(Y | B = 0)
-#   Bias factor Bf = RR_XZ * RR_ZY / (RR_XZ + RR_ZY - 1); adjusted RR = RR / Bf.
-# If the adjusted RR (or adjusted lower CI bound) stays above 1, a hidden confounder as strong as B
-# could not explain the effect (or its significance) away.
+#   Bias factor Bf = RR_XZ * RR_ZY / (RR_XZ + RR_ZY - 1).
+#   Adjusted lower bound = RR / Bf: the vignette's quantity (TRR * inverse_bias), the smallest the
+#     true RR could be with a hidden confounder as strong as B. Above 1 -> B could not explain the effect away.
+#   Adjusted CI lower limit = RR_lo / Bf: our addition, the same bias factor applied to the lower end of
+#     the RR confidence interval. Above 1 -> B could not explain the effect's significance away.
 # Simplification vs the vignette: models are fit once on all accounts, not cross-fitted. These are
 # heuristic benchmarks, not the estimate itself.
 
@@ -151,7 +153,7 @@ cov_label <- c(Recent14  = "Active in last 14 days",      New30    = "Approved w
                PriorDecl = "Prior declined order")
 tab <- c(gen,
          "\\begin{tabular}{lrrrr}", "\\toprule",
-         "Hidden covariate & $RR_{XZ}$ & $RR_{ZY}$ & Adjusted RR & Adjusted lower bound \\\\", "\\midrule",
+         "Hidden covariate & $RR_{XZ}$ & $RR_{ZY}$ & Adjusted lower bound & Adjusted CI lower limit \\\\", "\\midrule",
          sprintf("%s & %s & %s & %s & %s \\\\", cov_label[bench$covariate], f2(bench$RR_XZ), f2(bench$RR_ZY),
                  f3(bench$RR_adj), f3(bench$RR_lo_adj)),
          "\\bottomrule", "\\end{tabular}")
@@ -168,9 +170,10 @@ nums <- c(gen,
           mac("evalPoint",  f2(E)),                 # E-value for the point estimate
           mac("evalCI",     f2(E_ci)),              # E-value for the CI bound closest to 1
           mac("benchN",       nrow(bench)),                       # number of benchmark covariates
-          mac("benchNbelow",  sum(bench$RR_lo_adj < 1)),          # how many push the lower bound below 1
-          mac("benchRRadjMin", f2(min(bench$RR_adj))),
-          mac("benchRRadjMax", f2(max(bench$RR_adj))))
+          mac("benchNbelow",  sum(bench$RR_lo_adj < 1)),          # how many push the CI lower limit below 1
+          mac("benchNboundBelow", sum(bench$RR_adj < 1)),         # how many push the vignette's adjusted lower bound below 1
+          mac("benchRRadjMin", f2(min(bench$RR_adj))),            # vignette's adjusted lower bound, smallest
+          mac("benchRRadjMax", f2(max(bench$RR_adj))))            # ... and largest
 writeLines(nums, "results/11_numbers.tex")
 
 cat("\nSaved results/11_benchmarks.csv, results/11_benchmarks_table.tex, results/11_numbers.tex\n")

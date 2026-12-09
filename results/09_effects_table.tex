@@ -6,17 +6,17 @@ Method & Estimate (pp) & 95\% CI \\
 \multicolumn{3}{l}{\textit{No adjustment}} \\
 \quad Raw difference & 0.83 & -- \\
 \addlinespace
-\multicolumn{3}{l}{\textit{Adjustment set from the DAG}} \\
-\quad IPW & 0.38 & [0.13, 0.65] \\
+\multicolumn{3}{l}{\textit{Without customer recency}} \\
+\quad IPW & 0.38 & [0.14, 0.60] \\
 \quad Outcome regression$^\dagger$ & 0.51 & [0.51, 0.51] \\
-\quad AIPW & 0.54 & [0.30, 0.80] \\
-\quad DML (cross-fitted AIPW) & 0.54 & [0.28, 0.80] \\
+\quad AIPW & 0.54 & [0.30, 0.76] \\
+\quad DML (cross-fitted AIPW) & 0.53 & [0.27, 0.79] \\
 \addlinespace
-\multicolumn{3}{l}{\textit{DAG set plus recency}} \\
-\quad IPW & 0.25 & [0.01, 0.51] \\
-\quad Outcome regression$^\dagger$ & 0.42 & [0.42, 0.42] \\
-\quad AIPW & 0.33 & [0.09, 0.58] \\
-\quad DML (cross-fitted AIPW) & 0.32 & [0.06, 0.58] \\
+\multicolumn{3}{l}{\textit{Main adjustment set (DAG, includes recency)}} \\
+\quad IPW & 0.35 & [0.13, 0.56] \\
+\quad Outcome regression$^\dagger$ & 0.41 & [0.41, 0.42] \\
+\quad AIPW & 0.36 & [0.15, 0.58] \\
+\quad DML (cross-fitted AIPW) & 0.35 & [0.12, 0.58] \\
 \bottomrule
 \end{tabular}
 % dagger: bootstrap holds the fitted outcome model fixed, so its interval understates uncertainty.
