@@ -24,3 +24,6 @@ README_files/
 .Rhistory
 .RData
 .Rproj.user/
+
+# Local session notes
+notes/handoff.md
