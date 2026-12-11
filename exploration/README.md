@@ -1,40 +1,22 @@
 # Exploration
 
-<!-- 1–2 sentences: this folder holds the early exploratory work that shaped the final
-     analysis. It is kept for transparency; the final pipeline lives in `sql/` and `R/`. -->
+Early exploratory work that shaped the analysis design. The final pipeline is in `sql/` and `R/`.
 
-## Files
-
-| File | What it is |
+| File | Contents |
 |---|---|
-| `01_initial_exploration.ipynb` | <!-- one line: what the notebook covers --> |
-| `notes.md` | <!-- one line: working notes / draft ideas --> |
+| `01_initial_exploration.ipynb` | Event order, pre-intervention promo assignment, repeat promos, time from approval to shipping |
+| `notes.md` | Working notes |
 
-## Questions explored
-
-<!-- The questions you started with, e.g.
-1. How were promos assigned before the intervention?
-2. What does a typical account journey look like (order and number of steps)?
-3. ... -->
-
-## Key findings and where they led
-
-<!-- The most important section: connect each finding to the final analysis.
-     Format: finding → what it became (file or report section). -->
+## Findings and where they led
 
 | Finding | Led to |
 |---|---|
-| <!-- e.g. promos go out in mass "blasts" on specific days --> | <!-- e.g. blast-cohort design, `sql/04_blasts.sql`, `sql/05_blast_cohort.sql` --> |
-| <!-- e.g. typical order of events in an account's journey --> | <!-- e.g. DAG edges, `R/02_dag.R` --> |
-| | |
-
-## Dead ends / what didn't work
-
-<!-- Approaches you tried and dropped, and why. Shows judgment and saves others time. -->
+| Promos go out in mass blasts that target a window of days since approval | Blast-cohort design (`sql/04_blasts.sql`, `sql/05_blast_cohort.sql`) |
+| The 12-17-2021 blast reached about 61% of its window, and the next blast is 44 days later | Main cohort and the 45-day success window (`R/05`, `R/08`) |
+| Accounts get promos on a median of 4 separate days | Prior promo history as a confounder |
+| Each account's record ends at its first shipped order | Outcome is first shipment; post-shipment promos cannot be studied |
+| Median time from approval to shipping is 13-16 days, among accounts that ship | Fixed success window instead of IPCW |
 
 ## How to run
 
-<!-- Python notebook (uses `.venv` / `requirements.txt`). Needs `project.duckdb`
-     built from `sql/01`–`06` (see `sql/README.md`). Note: the notebook also creates
-     some scratch tables of its own (e.g. `first_events`). Outputs are saved in the
-     notebook, so it does not need to be rerun to be read. -->
+Python notebook (`requirements.txt`). Needs `project.duckdb` built from `sql/01`-`06`. Outputs are saved in the notebook.
