@@ -7,10 +7,10 @@ Does sending a promotion raise the chance that an account's first order ships?
 | Folder / file | What it is |
 |---|---|
 | `sql/` | Builds `project.duckdb` from the raw data (run in numeric order; see `sql/README.md`) |
-| `R/` | Analysis: blast exploration, DAG, CI tests, success window, overlap, outcome checks (see `R/README.md`) |
+| `R/` | Analysis scripts: DAG, CI tests, overlap, effect estimates, sensitivity analysis (see `R/README.md`) |
 | `figures/` | Figures written by the R scripts |
 | `draft.qmd` | Final report (Quarto, R chunks) |
-| `exploration/` | Early exploratory work (Python notebook + notes) that shaped the analysis (see `exploration/README.md`) |
+| `exploration/` | Early exploratory notebook and notes (see `exploration/README.md`) |
 
 ## Reproducing
 
@@ -31,7 +31,7 @@ date '1970-01-01' + cast(floor(epoch(event_timestamp) / 86400) as integer)  -- U
 ```
 
 Do not use `cast(event_timestamp as date)` or `::date`: on a `TIMESTAMP WITH TIME ZONE` that uses
-the machine's local time zone, so results differ between computers. 
+the machine's local time zone, so results differ between computers.
 
 ## Requirements
 

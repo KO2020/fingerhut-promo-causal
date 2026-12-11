@@ -28,8 +28,7 @@ library(scales)
 
 theme_set(theme_minimal(base_size = 12))
 
-# Database is built by sql/01-06. Close notebook kernels / other R sessions first,
-# or this will hit a lock error.
+# Database is built by sql/01-06. Close other sessions using it first (lock error otherwise).
 stopifnot(file.exists("project.duckdb"))
 con <- dbConnect(duckdb(shared_home = FALSE), dbdir = "project.duckdb", read_only = TRUE)
 
@@ -39,7 +38,6 @@ con <- dbConnect(duckdb(shared_home = FALSE), dbdir = "project.duckdb", read_onl
 
 # Introduction
 
-<!-- Motivation: why promotions and shipped orders matter to Fingerhut -->
 
 **Research questions**
 
@@ -48,7 +46,6 @@ con <- dbConnect(duckdb(shared_home = FALSE), dbdir = "project.duckdb", read_onl
 
 # Data
 
-<!-- Where does the data come from? Which variables are included in the analysis? -->
 
 All dates in this analysis are in UTC: an event's day is its UTC calendar date.
 
@@ -123,12 +120,9 @@ ggplot(by_event, aes(n_rows, reorder(event_name, n_rows))) +
   labs(x = "Number of rows", y = NULL)
 ```
 
-<!-- Exploratory work that led to this design: see exploration/README.md -->
 
 # Causal Query
 
-<!-- Define treatment (promotion_created), outcome (order shipped), unit (account),
-     and the estimand (e.g. ATE / CATE by segment) -->
 
 # Assumed Causal Model (DAG)
 
@@ -140,7 +134,6 @@ ggplot(by_event, aes(n_rows, reorder(event_name, n_rows))) +
 knitr::include_graphics("figures/07_dag.png")
 ```
 
-<!-- Justify each edge and state key assumptions (no unmeasured confounding, positivity, SUTVA) -->
 
 # Methods
 
@@ -150,7 +143,6 @@ knitr::include_graphics("figures/07_dag.png")
 
 ## Sensitivity Analysis
 
-<!-- Why these techniques? -->
 
 # Results
 
